@@ -1,11 +1,16 @@
-# Unreleased
+# v0.8.1 (03/12/2026)
 
 ## Change-log
+* Fixed GCMT and BSI catalog queries, removed obspy dependency by @pabloitu in https://github.com/cseptesting/pycsep/pull/294 (fixes #293)
 * `query_gcmt` reads the NDK files of the Global CMT project, as the IRIS event service it used was retired. Events keep the centroid time and location and the moment magnitude rounded to 0.1, with GCMT event names as ids and times in milliseconds. `csep.utils.iris` was removed.
 * `query_bsi` requests `offset=1`, as INGV rejects `offset=0`, which gave empty catalogs.
 * Catalog queries raise on HTTP errors instead of returning an empty catalog, and warn when a search reaches the service limit.
 * Removed the `obspy` dependency: GeoNet times and ComCat QuakeML magnitudes are parsed directly.
 * Python 3.9 is no longer supported. CI tests Python 3.10 to 3.13.
+
+## Credits
+
+Pablo Iturrieta (@pabloitu)
 
 
 # v0.8.0 (30/01/2026)
