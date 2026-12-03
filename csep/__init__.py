@@ -372,7 +372,26 @@ def query_gcmt(start_time, end_time, min_magnitude=5.0,
                catalog_id=None,
                min_latitude=None, max_latitude=None,
                min_longitude=None, max_longitude=None, verbose=True):
+    """
+    Access the Global CMT catalog through the NDK files of the GCMT project
+    (https://www.globalcmt.org/CMTfiles.html). Events have the centroid time and location, the
+    GCMT event name as id, and the moment magnitude rounded to 0.1. All bounds are inclusive.
 
+    Args:
+        start_time (datetime.datetime): start date of the query
+        end_time (datetime.datetime): end date of the query
+        min_magnitude (float): minimum magnitude
+        max_depth (float): maximum depth
+        catalog_id (str): id of the catalog
+        min_latitude (float): minimum latitude
+        max_latitude (float): maximum latitude
+        min_longitude (float): minimum longitude
+        max_longitude (float): maximum longitude
+        verbose (bool): print the catalog summary
+
+    Returns:
+        :class:`csep.core.catalogs.CSEPCatalog`
+    """
     eventlist = readers._query_gcmt(start_time=start_time,
                                      end_time=end_time,
                                      min_magnitude=min_magnitude,
@@ -396,7 +415,7 @@ def query_gcmt(start_time, end_time, min_magnitude=5.0,
         print("Min Longitude: {} and Max Longitude: {}".format(catalog.min_longitude,
                                                                catalog.max_longitude))
         print("Min Magnitude: {}".format(catalog.min_magnitude))
-        print(f"Found {catalog.event_count} events in the gns catalog.")
+        print(f"Found {catalog.event_count} events in the gCMT catalog.")
     return catalog
 
 

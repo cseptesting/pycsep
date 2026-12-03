@@ -34,7 +34,7 @@ from csep.utils import time_utils, comcat
 #   * `ANSS Comprehensive Earthquake Catalog (ComCat) <https://earthquake.usgs.gov/data/comcat/>`_: :func:`csep.query_comcat`
 #   * `INGV Bolletino Sismico Italiano (BSI) <https://terremoti.ingv.it/en/bsi>`_: :func:`csep.query_bsi`
 #   * `GNS New Zealand GeoNet <https://www.geonet.org.nz/>`_: :func:`csep.query_gns`
-#   * `Global CMT <https://www.globalcmt.org/>`_ (through the `ISC <https://www.isc.ac.uk/>`_ API): :func:`csep.query_gcmt`
+#   * `Global CMT <https://www.globalcmt.org/>`_ (from the catalog files of the GCMT project): :func:`csep.query_gcmt`
 #
 # These functions require a :class:`datetime.datetime` to specify the start and end dates of the query.
 

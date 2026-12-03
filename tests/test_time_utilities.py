@@ -55,3 +55,25 @@ class TestTimeUtilities(TestCase):
         epoch = decimal_year_to_utc_epoch(year)
         test_year = decimal_year(epoch_time_to_utc_datetime(epoch))
         self.assertAlmostEqual(year, test_year)
+
+
+class TestIsoToUtcDatetime(TestCase):
+
+    def test_formats(self):
+        from csep.utils.time_utils import iso_to_utc_datetime
+        dt = datetime.datetime
+        cases = {
+            '2023-02-02T13:02:43.493Z': dt(2023, 2, 2, 13, 2, 43, 493000),
+            '2023-02-02T13:02:43Z': dt(2023, 2, 2, 13, 2, 43),
+            '2023-02-02T13:02:43': dt(2023, 2, 2, 13, 2, 43),
+            '2023-02-02 13:02:43.5': dt(2023, 2, 2, 13, 2, 43, 500000),
+            '2023-02-02T13:02:43.1234567Z': dt(2023, 2, 2, 13, 2, 43, 123457),
+            '2023-02-02T13:02:43.493+05:30': dt(2023, 2, 2, 7, 32, 43, 493000),
+            '2023-02-02T01:02:43-0300': dt(2023, 2, 2, 4, 2, 43),
+            '2023-12-31T23:59:59.9999999Z': dt(2024, 1, 1),
+            '1960-01-01T00:00:00.001Z': dt(1960, 1, 1, 0, 0, 0, 1000),
+        }
+        for s, expected in cases.items():
+            self.assertEqual(iso_to_utc_datetime(s), expected, s)
+        with self.assertRaises(ValueError):
+            iso_to_utc_datetime('2023/02/02 13:02')

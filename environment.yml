@@ -9,7 +9,6 @@ dependencies:
   - scipy
   - matplotlib
   - pyproj
-  - obspy
   - python-dateutil
   - rasterio
   - cartopy

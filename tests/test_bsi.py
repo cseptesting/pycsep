@@ -19,7 +19,7 @@ def test_search():
         # L'Aquila
         eventlist = search(starttime=datetime(2009, 4, 6, 0, 0, 0),
                            endtime=datetime(2009, 4, 7, 0, 0, 0),
-                           minmagnitude=5.5, host=HOST, limit=15000, offset=0)
+                           minmagnitude=5.5, host=HOST, limit=15000, offset=1)
         event = eventlist[0]
         assert event.id == 1895389
 
@@ -30,7 +30,7 @@ def test_summary():
     with vcr.use_cassette(tape_file):
         eventlist = search(starttime=datetime(2009, 4, 6, 0, 0, 0),
                            endtime=datetime(2009, 4, 7, 0, 0, 0),
-                           minmagnitude=5.5, host=HOST, limit=15000, offset=0)
+                           minmagnitude=5.5, host=HOST, limit=15000, offset=1)
         event = eventlist[0]
         cmp = '1895389 2009-04-06 01:32:40.400000 (42.342,13.380) 8.3 km M6.1'
         assert str(event) == cmp
@@ -40,3 +40,26 @@ def test_summary():
         assert event.longitude == 13.380
         assert event.depth == 8.3
         assert event.magnitude == 6.1
+
+
+def test_query_bsi_offset():
+    from unittest import mock
+    from csep.utils.readers import _query_bsi
+    with mock.patch('csep.utils.readers.search', return_value=[]) as m:
+        _query_bsi(datetime(2009, 4, 6), datetime(2009, 4, 7))
+    assert m.call_args.kwargs['offset'] == 1
+    assert m.call_args.kwargs['host'] == HOST
+
+
+def test_http_error_raises():
+    from unittest import mock
+    from urllib.error import HTTPError
+    import pytest
+
+    def fail(url, **kwargs):
+        raise HTTPError(url, 400, 'Bad Request', None, None)
+
+    with mock.patch('csep.utils.comcat.request.urlopen', side_effect=fail):
+        with pytest.raises(Exception, match='400'):
+            search(starttime=datetime(2009, 4, 6), endtime=datetime(2009, 4, 7),
+                   minmagnitude=5.5, host=HOST, limit=15000, offset=0)

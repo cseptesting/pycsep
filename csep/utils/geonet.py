@@ -5,6 +5,8 @@ from urllib import request
 from urllib.parse import  urlencode
 import json
 
+from csep.utils.time_utils import iso_to_utc_datetime
+
 
 
 class SummaryEvent(object):
@@ -70,12 +72,9 @@ class SummaryEvent(object):
         Returns:
             datetime: Authoritative origin time.
         """
-        from obspy import UTCDateTime
         time_in_msec = self._jdict['properties']['origintime']
-        # Convert the times
         if isinstance(time_in_msec, str):
-            event_dtime = UTCDateTime(time_in_msec)
-            time_in_msec = event_dtime.timestamp * 1000
+            return iso_to_utc_datetime(time_in_msec)
         time_in_sec = time_in_msec // 1000
         msec = time_in_msec - (time_in_sec * 1000)
         dtime = datetime.utcfromtimestamp(time_in_sec)
