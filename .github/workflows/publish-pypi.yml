@@ -25,8 +25,8 @@ jobs:
 
       - name: Check dependencies
         run: |
-          conda info -a
-          conda list
+          micromamba info
+          micromamba list
 
       - name: Create sdist and wheel
         run: |
