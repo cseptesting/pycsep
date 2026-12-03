@@ -5,6 +5,7 @@
 * `query_bsi` requests `offset=1`, as INGV rejects `offset=0`, which gave empty catalogs.
 * Catalog queries raise on HTTP errors instead of returning an empty catalog, and warn when a search reaches the service limit.
 * Removed the `obspy` dependency: GeoNet times and ComCat QuakeML magnitudes are parsed directly.
+* Python 3.9 is no longer supported. CI tests Python 3.10 to 3.13.
 
 
 # v0.8.0 (30/01/2026)
