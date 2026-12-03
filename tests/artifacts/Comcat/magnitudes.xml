@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<q:quakeml xmlns="http://quakeml.org/xmlns/bed/1.2" xmlns:anss="http://anss.org/xmlns/event/0.1" xmlns:catalog="http://anss.org/xmlns/catalog/0.1" xmlns:q="http://quakeml.org/xmlns/quakeml/1.2">
+  <eventParameters publicID="quakeml:us.anss.org/eventparameters/test">
+    <event publicID="quakeml:us.anss.org/event/test1" catalog:datasource="us" catalog:eventid="test1">
+      <origin publicID="quakeml:us.anss.org/origin/test1">
+        <time><value>2019-07-06T03:19:53.040Z</value></time>
+        <latitude><value>35.7695</value></latitude>
+        <longitude><value>-117.5993</value></longitude>
+      </origin>
+      <magnitude publicID="quakeml:us.anss.org/magnitude/test1/mww">
+        <mag><value>7.1</value><uncertainty>0.04</uncertainty></mag>
+        <type>Mww</type>
+        <originID>quakeml:us.anss.org/origin/test1</originID>
+      </magnitude>
+      <magnitude publicID="quakeml:us.anss.org/magnitude/test1/ml">
+        <mag><value> 6.88 </value></mag>
+        <type>ML</type>
+        <stationCount>12</stationCount>
+      </magnitude>
+      <magnitude publicID="quakeml:us.anss.org/magnitude/test1/untyped">
+        <mag><value>6.5</value></mag>
+      </magnitude>
+      <magnitude publicID="quakeml:us.anss.org/magnitude/test1/mb">
+        <mag><value>6.3e0</value></mag>
+        <type>mb</type>
+      </magnitude>
+      <preferredMagnitudeID>quakeml:us.anss.org/magnitude/test1/mww</preferredMagnitudeID>
+    </event>
+    <event publicID="quakeml:us.anss.org/event/test2">
+      <magnitude publicID="quakeml:us.anss.org/magnitude/test2/ml">
+        <mag><value>3.0</value></mag>
+        <type>ML</type>
+      </magnitude>
+    </event>
+  </eventParameters>
+</q:quakeml>

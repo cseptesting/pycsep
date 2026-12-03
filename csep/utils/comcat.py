@@ -4,20 +4,20 @@ from urllib import request
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse, urlencode
 import ssl
+import xml.etree.ElementTree as ET
 import json
 import time
 from collections import OrderedDict
 import re
 from enum import Enum
 import sys
+import warnings
 
 # 3rd-party imports
 import numpy as np
 import pandas as pd
 
-# note: should consider how to remove these dependencies; should we just delete the functionality
 import dateutil
-from obspy.core.event import read_events
 
 # PyCSEP imports
 from csep.utils.time_utils import HistoricTime
@@ -273,6 +273,9 @@ def _search(**newargs):
             except Exception as msg:
                 raise Exception(
                     'Error downloading data from url %s.  "%s".' % (url, msg))
+        else:
+            raise Exception(
+                'Error downloading data from url %s.  "%s".' % (url, htpe))
 
     except ssl.SSLCertVerificationError as SSLe:
         # Fails to verify SSL certificate, when there is a hostname mismatch
@@ -289,6 +292,9 @@ def _search(**newargs):
             except Exception as msg:
                 raise Exception(
                     'Error downloading data from url %s.  "%s".' % (url, msg))
+        else:
+            raise Exception(
+                'Error downloading data from url %s.  "%s".' % (url, SSLe))
 
     except URLError as URLe:
         # Fails to verify SSL certificate, when there is a hostname mismatch
@@ -306,11 +312,17 @@ def _search(**newargs):
             except Exception as msg:
                 raise Exception(
                     'Error downloading data from url %s.  "%s".' % (url, msg))
+        else:
+            raise Exception(
+                'Error downloading data from url %s.  "%s".' % (url, URLe))
 
     except Exception as msg:
         raise Exception(
             'Error downloading data from url %s.  "%s".' % (url, msg))
 
+    if 'limit' in newargs and len(events) >= int(newargs['limit']):
+        warnings.warn(f'Search returned {len(events)} events, the limit of the service. '
+                      f'Some events may be missing: {url}', RuntimeWarning)
     return events
 
 class SummaryEvent(object):
@@ -770,18 +782,14 @@ class DetailEvent(object):
                 focal = self.getProducts('focal-mechanism')[0]
                 edict.update(_get_focal_mechanism_info(focal))
 
-        # dependency on obspy for this function that we might not use
         if get_all_magnitudes:
             phase_data = self.getProducts('phase-data')[0]
             phase_url = phase_data.getContentURL('quakeml.xml')
-            catalog = read_events(phase_url)
-            event = catalog.events[0]
-            imag = 1
-            for magnitude in event.magnitudes:
-                edict['magnitude%i' % imag] = magnitude.mag
-                edict['magtype%i' %
-                      imag] = magnitude.magnitude_type
-                imag += 1
+            with request.urlopen(phase_url, timeout=TIMEOUT) as fh:
+                magnitudes = quakeml_magnitudes(fh.read())
+            for imag, (mag, magtype) in enumerate(magnitudes, start=1):
+                edict['magnitude%i' % imag] = mag
+                edict['magtype%i' % imag] = magtype
 
         return edict
 
@@ -1172,6 +1180,38 @@ class Product(object):
                 key, self._product_name)
             raise AttributeError(msg)
         return self._product['properties'][key]
+
+def quakeml_magnitudes(xml):
+    """
+    Magnitudes of the first event in a QuakeML document, in document order.
+
+    Args:
+        xml (bytes or str): QuakeML document
+
+    Returns:
+        list of tuples ``(mag, magnitude_type)``, None where a value is missing
+    """
+    def tag(e):
+        return e.tag.rsplit('}', 1)[-1]
+
+    def child(e, name):
+        return next((c for c in e if tag(c) == name), None)
+
+    def text(e):
+        return e.text.strip() if e is not None and e.text and e.text.strip() else None
+
+    event = next((e for e in ET.fromstring(xml).iter() if tag(e) == 'event'), None)
+    if event is None:
+        return []
+    out = []
+    for m in event:
+        if tag(m) != 'magnitude':
+            continue
+        mag = child(m, 'mag')
+        value = text(child(mag, 'value')) if mag is not None else None
+        out.append((float(value) if value is not None else None, text(child(m, 'type'))))
+    return out
+
 
 def _get_moment_tensor_info(tensor, get_angles=False,
                             get_moment_supplement=False):

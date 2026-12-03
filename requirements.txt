@@ -3,7 +3,6 @@ scipy
 pandas
 matplotlib
 cartopy
-obspy
 pyproj
 python-dateutil
 rasterio

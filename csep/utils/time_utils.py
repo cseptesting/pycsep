@@ -109,6 +109,32 @@ def strptime_to_utc_datetime(time_string, format="%Y-%m-%d %H:%M:%S.%f"):
     dt = datetime.datetime.strptime(time_string, format).replace(tzinfo=datetime.timezone.utc)
     return dt
 
+def iso_to_utc_datetime(time_string):
+    """
+    Parses an ISO 8601 time string (e.g. ``2023-02-02T13:02:43.493Z``) into a naive datetime
+    in UTC. Strings without offset are taken as UTC. Fractions below a microsecond are
+    rounded.
+
+    Args:
+        time_string (str): ISO 8601 date and time
+
+    Returns:
+        datetime.datetime: naive datetime in UTC
+    """
+    m = re.fullmatch(r"\s*(\d{4})-?(\d\d)-?(\d\d)[T ](\d\d):?(\d\d)(?::?(\d\d)(?:[.,](\d+))?)?"
+                     r"\s*(Z|[+-]\d\d(?::?\d\d)?)?\s*", time_string)
+    if m is None:
+        raise ValueError(f"Invalid ISO 8601 time: {time_string}")
+    y, mo, d, h, mi, sec, frac, tz = m.groups()
+    dt = datetime.datetime(int(y), int(mo), int(d), int(h), int(mi)) + datetime.timedelta(
+        seconds=int(sec or 0), microseconds=round(float(f"0.{frac or 0}") * 1e6))
+    if tz and tz != "Z":
+        sign = 1 if tz[0] == "+" else -1
+        tz = tz[1:].replace(":", "")
+        dt -= sign * datetime.timedelta(hours=int(tz[:2]), minutes=int(tz[2:] or 0))
+    return dt
+
+
 def utc_now_datetime():
     """ Returns current datetime """
     return datetime.datetime.utcnow().replace(tzinfo=datetime.timezone.utc)

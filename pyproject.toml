@@ -7,7 +7,7 @@ name = "pycsep"
 dynamic = ["version"]
 description = "Python tools from the Collaboratory for the Study of Earthquake Predictability"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = { file = "LICENSE" }
 authors = [{ name = "William Savran", email = "wsavran@unr.edu" }]
 urls = { "Homepage" = "https://github.com/SCECCode/pycsep" }
@@ -18,7 +18,6 @@ dependencies = [
   "pandas",
   "matplotlib",
   "cartopy",
-  "obspy",
   "pyproj",
   "python-dateutil",
   "rasterio",
@@ -41,7 +40,7 @@ version_scheme = "post-release"
 
 [tool.tox]
 min_version = "4.0"
-env_list = ["py39", "py310", "py311", "py312"]
+env_list = ["py310", "py311", "py312", "py313"]
 skip_missing_interpreters = true
 
 [tool.tox.requires]
@@ -59,7 +58,6 @@ conda_deps = [
   "scipy",
   "matplotlib",
   "pyproj",
-  "obspy",
   "python-dateutil",
   "cartopy",
   "shapely",

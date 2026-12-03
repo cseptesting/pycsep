@@ -16,7 +16,7 @@ from csep.utils.time_utils import strptime_to_utc_datetime, \
     strptime_to_utc_epoch, datetime_to_utc_epoch
 from csep.utils.comcat import search
 from csep.utils.geonet import gns_search
-from csep.utils.iris import gcmt_search
+from csep.utils.gcmt import gcmt_search
 from csep.core.regions import QuadtreeGrid2D
 from csep.core.exceptions import CSEPIOException
 from csep.core.regions import CartesianGrid2D
@@ -713,7 +713,7 @@ def _query_bsi(start_time, end_time, min_magnitude=2.50,
     """
     extra_bsi_params = extra_bsi_params or {}
     bsi_host = 'webservices.rm.ingv.it'
-    extra_bsi_params.update({'host': bsi_host, 'limit': 15000, 'offset': 0})
+    extra_bsi_params.update({'host': bsi_host, 'limit': 15000, 'offset': 1})
     # get eventlist from Comcat
     eventlist = search(minmagnitude=min_magnitude,
                        minlatitude=min_latitude, maxlatitude=max_latitude,
@@ -752,8 +752,9 @@ def _query_gcmt(start_time, end_time, min_magnitude=3.50,
                 min_longitude=None, max_longitude=None,
                 max_depth=1000, extra_gcmt_params=None):
     """
-    Return GCMT eventlist from IRIS web service.
-    For details see "https://service.iris.edu/fdsnws/event/1/"
+    Return GCMT eventlist from the NDK files of the Global CMT project.
+    For details see "https://www.globalcmt.org/CMTfiles.html"
+
     Args:
         start_time (datetime.datetime): start time of catalog query
         end_time (datetime.datetime): end time of catalog query
@@ -763,24 +764,19 @@ def _query_gcmt(start_time, end_time, min_magnitude=3.50,
         min_longitude (float): minimum longitude of query
         max_longitude (float): maximum longitude of query
         max_depth (float): maximum depth of query
-        extra_gcmt_params (dict): additional parameters to pass to IRIS search
-         function
+        extra_gcmt_params (dict): not used since the IRIS service was retired
 
     Returns:
         eventlist
     """
-    extra_gcmt_params = extra_gcmt_params or {}
-
-    eventlist = gcmt_search(minmagnitude=min_magnitude,
-                            minlatitude=min_latitude,
-                            maxlatitude=max_latitude,
-                            minlongitude=min_longitude,
-                            maxlongitude=max_longitude,
-                            starttime=start_time.isoformat(),
-                            endtime=end_time.isoformat(),
-                            maxdepth=max_depth, **extra_gcmt_params)
-
-    return eventlist
+    if extra_gcmt_params:
+        warnings.warn("extra_gcmt_params is ignored: GCMT is read from its NDK files.",
+                      DeprecationWarning)
+    return gcmt_search(start_time, end_time,
+                       min_magnitude=min_magnitude,
+                       min_latitude=min_latitude, max_latitude=max_latitude,
+                       min_longitude=min_longitude, max_longitude=max_longitude,
+                       max_depth=max_depth)
 
 
 def _parse_datetime_to_zmap(date, time):

@@ -5,7 +5,7 @@ We are working on a ``conda-forge`` recipe and PyPI distribution.
 If you plan on contributing to this package, visit the
 `contribution guidelines <https://github.com/SCECcode/pycsep/blob/master/CONTRIBUTING.md>`_ for installation instructions.
 
-.. note:: This package requires >=Python 3.9.
+.. note:: This package requires >=Python 3.10.
 
 The easiest way to install PyCSEP is using ``conda``. It can also be installed using ``pip`` or built from source.
 
@@ -22,7 +22,7 @@ Before this installation will work, you must **first** install the following sys
 should be installed by the installation script. To help manage dependency issues, we recommend using virtual environments
 like `virtualenv`.
 
-| Python 3.9 or later (https://python.org)
+| Python 3.10 or later (https://python.org)
 |
 | NumPy 1.21.3 or later (https://numpy.org)
 |     Python package for scientific computing and numerical calculations.

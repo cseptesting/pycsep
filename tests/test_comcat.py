@@ -328,3 +328,26 @@ def test_product():
         jdict = json.loads(infostring)
         eid = jdict['input']['event_information']['event_id']
         assert eid == '19940117123055'
+
+def test_quakeml_magnitudes():
+    from csep.utils.comcat import quakeml_magnitudes
+    with open(os.path.join(get_datadir(), 'magnitudes.xml'), 'rb') as f:
+        xml = f.read()
+    assert quakeml_magnitudes(xml) == [(7.1, 'Mww'), (6.88, 'ML'), (6.5, None), (6.3, 'mb')]
+    assert quakeml_magnitudes(xml.decode()) == quakeml_magnitudes(xml)
+    assert quakeml_magnitudes('<quakeml><eventParameters/></quakeml>') == []
+
+
+def test_search_limit_warns():
+    import io
+    import warnings
+    from unittest import mock
+    body = json.dumps({'features': [{}] * 3}).encode()
+    with mock.patch('csep.utils.comcat.request.urlopen', return_value=io.BytesIO(body)), \
+            mock.patch('csep.utils.comcat.SummaryEvent'):
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter('always')
+            events = search(starttime=datetime(2020, 1, 1), endtime=datetime(2020, 1, 2),
+                            limit=3, enable_limit=True)
+    assert len(events) == 3
+    assert any('limit' in str(i.message) for i in w)

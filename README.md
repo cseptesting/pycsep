@@ -39,7 +39,7 @@ pyCSEP can be installed in several ways. It can be installed using conda or pip 
 source code found in the pyCSEP github repo. Researchers interested in contributing to pyCSEP development should 
 install pyCSEP from source code. pyCSEP depends on the following software packages. 
 These which may be installed automatically, or manually, depending on the installation method used.
-* Python 3.9 or later (https://python.org)
+* Python 3.10 or later (https://python.org)
 * NumPy 1.21.3 or later (https://numpy.org)
 * SciPy 1.7.1 or later (https://scipy.org)
 * pandas 1.3.4 or later (https://pandas.pydata.org)
