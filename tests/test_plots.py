@@ -783,6 +783,17 @@ class TestBatchPlots(TestPlots):
         self.assertEqual(ax.get_title(), "Mock Test")
         self.assertEqual(ax.get_xlabel(), "Statistic value")
 
+    def test_plot_consistency_not_valid(self):
+        from csep.models import EvaluationResult
+        not_valid = EvaluationResult(test_distribution=[], name="Catalog M-Test",
+                                     observed_statistic=None, quantile=(None, None),
+                                     status="not-valid", sim_name="m")
+        ax = plot_consistency_test(eval_results=[not_valid, self.mock_result],
+                                   show=show_plots)
+        self.assertEqual(len(ax.get_yticklabels()), 2)
+        ax = plot_test_distribution(not_valid, show=show_plots)
+        self.assertEqual(ax.get_title(), "Catalog M-Test")
+
     def test_plot_consistency_with_multiple_results(self):
         mock_results = [self.mock_result for _ in range(5)]
         ax = plot_consistency_test(eval_results=mock_results, show=show_plots)
