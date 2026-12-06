@@ -119,6 +119,7 @@ def bin1d_vec(p, bins, tol=None, right_continuous=False):
         idx[idx >= len(bins) - 1] = len(bins) - 1
     else:
         idx[(idx < 0) | (idx >= len(bins))] = -1
+    idx[~numpy.isfinite(idx)] = -1
     idx = idx.astype(numpy.int64)
     return idx
 

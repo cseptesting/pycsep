@@ -620,7 +620,7 @@ class AbstractBaseCatalog(LoggingMixin):
         t_crit_epoch = t_crit_millis + event_epoch
 
         # another short-circuit, again assumes that catalogs are sorted in time
-        if times[0] > t_crit_epoch:
+        if self.event_count == 0 or times[0] > t_crit_epoch:
             return self
 
         # this is used to index the array, starting with accepting all events
@@ -1001,6 +1001,8 @@ class CSEPCatalog(AbstractBaseCatalog):
                 # all catalogs should start at zero
                 prev_id = None
                 for line in catalog_reader:
+                    if not line or not ''.join(line).strip():
+                        continue
                     # skip header line on first read if included in file
                     if prev_id is None:
                         if is_header_line(line):

@@ -207,3 +207,38 @@ class CatalogFiltering(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TestCatalogInput(unittest.TestCase):
+
+    def setUp(self):
+        import tempfile
+        self.tmp = tempfile.mkdtemp()
+
+    def write(self, name, text):
+        fname = os.path.join(self.tmp, name)
+        with open(fname, 'w') as f:
+            f.write(text)
+        return fname
+
+    def test_header_only_csv(self):
+        fname = self.write('cat.csv', 'lon,lat,mag,time_string,depth,catalog_id,event_id\n')
+        self.assertEqual(0, csep.load_catalog(fname).event_count)
+
+    def test_forecast_trailing_blank_line(self):
+        fname = self.write('fc.csv', 'lon,lat,mag,time_string,depth,catalog_id,event_id\n'
+                                     '12.0,42.0,5.0,2020-01-01T00:00:00.0,10.0,0,\n'
+                                     '12.0,42.0,5.0,2020-01-01T00:00:00.0,10.0,1,\n\n')
+        catalogs = list(CSEPCatalog.load_ascii_catalogs(fname))
+        self.assertEqual([1, 1], [c.event_count for c in catalogs])
+
+    def test_apply_mct_empty(self):
+        catalog = CSEPCatalog(data=[])
+        self.assertEqual(0, catalog.apply_mct(6.0, 0).event_count)
+
+    def test_zmap(self):
+        from csep.utils.readers import zmap_ascii
+        fname = self.write('cat.dat', '12.0 42.0 2020 1 1 5.0 10.0 12 30 15.5\n')
+        events = zmap_ascii(fname)
+        self.assertEqual(1, len(events))
+        self.assertEqual(strptime_to_utc_epoch('2020-01-01 12:30:15.5'), events[0][1])

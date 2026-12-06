@@ -278,7 +278,8 @@ class TestQuadtreeGrid2D(unittest.TestCase):
         numpy.testing.assert_array_equal(self.grid.get_index_of(lons, lats), idx)
 
         # point outside
-        numpy.testing.assert_array_equal(self.grid.get_index_of(0, 85.6), numpy.array([]))
+        with self.assertRaises(ValueError):
+            self.grid.get_index_of(0, 85.6)
 
     def test_quadtree_bounds(self):
         qk = ['0', '1']
@@ -288,8 +289,8 @@ class TestQuadtreeGrid2D(unittest.TestCase):
     def test_wrong_coordinates(self):
         lons = [180, -180]
         lats = [-85.06, 85.06]  # Lats outside the quadtree grid
-        idx = []
-        numpy.testing.assert_array_equal(self.grid.get_index_of(lons, lats), idx)
+        with self.assertRaises(ValueError):
+            self.grid.get_index_of(lons, lats)
 
     def test_corner_points(self):
         # (lon, lat) = (0,0) lies on the top right corner of quadtree cell '21111'.

@@ -165,3 +165,12 @@ class TestBin1d(unittest.TestCase):
 
         idx = bin1d_vec(4, mbins, right_continuous=True)
         self.assertEqual(idx, -1)
+
+
+class TestBinNonFinite(unittest.TestCase):
+
+    def test_nan_is_outside(self):
+        bins = numpy.arange(0, 1, 0.1)
+        numpy.testing.assert_array_equal(bin1d_vec([0.05, numpy.nan], bins), [0, -1])
+        numpy.testing.assert_array_equal(
+            bin1d_vec([numpy.nan, numpy.inf], bins, right_continuous=True), [-1, 9])
