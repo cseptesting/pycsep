@@ -1,4 +1,5 @@
 # Python imports
+import copy
 import itertools
 import os
 from itertools import compress
@@ -310,6 +311,7 @@ def create_space_magnitude_region(region, magnitudes):
     # bind to region class
     if magnitudes is None:
         raise ValueError("magnitudes should not be None if creating space-magnitude region.")
+    region = copy.copy(region)
     region.magnitudes = magnitudes
     region.num_mag_bins = len(region.magnitudes)
     return region
