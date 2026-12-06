@@ -11,6 +11,33 @@ from csep.utils.stats import poisson_joint_log_likelihood_ndarray
 from csep.core.exceptions import CSEPCatalogException
 
 
+def _bind_catalog_region(gridded_forecast, observed_catalog, magnitudes=True):
+    """ Gives the forecast region to a catalog without one, and raises if the catalog has a
+    different region, so observations are never binned on other cells than the forecast's.
+
+    Args:
+        gridded_forecast: csep.core.forecasts.GriddedForecast
+        observed_catalog: csep.core.catalogs.Catalog
+        magnitudes (bool): also compare the magnitude bins
+    """
+    region = observed_catalog.region
+    fregion = gridded_forecast.region
+    if region is None or region is fregion:
+        observed_catalog.region = fregion
+        return
+    same = (region.num_nodes == fregion.num_nodes
+            and numpy.allclose(region.origins(), fregion.origins()))
+    cmags = getattr(region, 'magnitudes', None)
+    if same and magnitudes and cmags is not None:
+        same = (len(cmags) == len(fregion.magnitudes)
+                and numpy.allclose(cmags, fregion.magnitudes))
+    if not same:
+        raise CSEPCatalogException("The catalog region differs from the forecast region. "
+                                   "Set catalog.region = forecast.region before testing.")
+    if magnitudes and cmags is None:
+        observed_catalog.region = fregion
+
+
 def paired_t_test(forecast, benchmark_forecast, observed_catalog,
                   alpha=0.05, scale=False):
     """ Computes the t-test for gridded earthquake forecasts.
@@ -192,10 +219,7 @@ def conditional_likelihood_test(gridded_forecast, observed_catalog,
     """
 
     # grid catalog onto spatial grid
-    try:
-        _ = observed_catalog.region.magnitudes
-    except CSEPCatalogException:
-        observed_catalog.region = gridded_forecast.region
+    _bind_catalog_region(gridded_forecast, observed_catalog)
 
     gridded_catalog_data = observed_catalog.spatial_magnitude_counts()
 
@@ -360,6 +384,7 @@ def spatial_test(gridded_forecast, observed_catalog, num_simulations=1000,
         evaluation_result: csep.core.evaluations.EvaluationResult
     """
 
+    _bind_catalog_region(gridded_forecast, observed_catalog, magnitudes=False)
     gridded_catalog_data = observed_catalog.spatial_counts()
 
     # simply call likelihood test on catalog data and forecast
@@ -411,11 +436,7 @@ def likelihood_test(gridded_forecast, observed_catalog, num_simulations=1000,
     """
 
     # grid catalog onto spatial grid
-    # grid catalog onto spatial grid
-    try:
-        _ = observed_catalog.region.magnitudes
-    except CSEPCatalogException:
-        observed_catalog.region = gridded_forecast.region
+    _bind_catalog_region(gridded_forecast, observed_catalog)
 
     gridded_catalog_data = observed_catalog.spatial_magnitude_counts()
 

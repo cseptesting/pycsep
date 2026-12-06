@@ -4,6 +4,7 @@ from scipy.stats import poisson
 
 from csep.models import EvaluationResult
 from csep.core.exceptions import CSEPCatalogException
+from csep.core.poisson_evaluations import _bind_catalog_region
 
 
 def _brier_score_ndarray(forecast, observations):
@@ -146,10 +147,7 @@ def brier_score_test(gridded_forecast,
     """
 
     # grid catalog onto spatial grid
-    try:
-        _ = observed_catalog.region.magnitudes
-    except CSEPCatalogException:
-        observed_catalog.region = gridded_forecast.region
+    _bind_catalog_region(gridded_forecast, observed_catalog)
     gridded_catalog_data = observed_catalog.spatial_magnitude_counts()
 
     # simply call likelihood test on catalog data and forecast
