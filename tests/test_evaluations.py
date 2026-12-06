@@ -176,3 +176,31 @@ class TestPoissonBrier(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TestSeeding(unittest.TestCase):
+
+    def test_seed_does_not_change_global_state(self):
+        forecast = numpy.random.rand(20, 3) + 0.1
+        observed = numpy.zeros((20, 3))
+        observed[[1, 5], [0, 2]] = 1
+        numpy.random.seed(3)
+        expected = numpy.random.rand()
+        numpy.random.seed(3)
+        poisson._poisson_likelihood_test(forecast, observed, num_simulations=10, seed=0)
+        self.assertEqual(expected, numpy.random.rand())
+
+    def test_seed_in_threads(self):
+        from concurrent.futures import ThreadPoolExecutor
+        forecast = numpy.random.rand(200, 5) + 0.1
+        observed = numpy.zeros((200, 5))
+        observed[[1, 50, 120], [0, 2, 4]] = 1
+
+        def run(_):
+            _, _, simulated = poisson._poisson_likelihood_test(
+                forecast, observed, num_simulations=200, seed=7)
+            return numpy.mean(simulated)
+
+        with ThreadPoolExecutor(8) as pool:
+            results = list(pool.map(run, range(16)))
+        self.assertEqual(1, len(set(results)))

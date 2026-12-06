@@ -589,6 +589,8 @@ class CatalogForecast(LoggingMixin):
         loaded in using a generator function. The latter solves the problem where memory is a concern or all of the
         catalogs should not be held in memory at once. """
         is_generator = True
+        if self._idx == 0:
+            self._event_counts = []
         try:
             n_items = len(self.catalogs)
             is_generator = False
@@ -728,7 +730,7 @@ class CatalogForecast(LoggingMixin):
             data = data / self.n_cat
             self.expected_rates = GriddedForecast(self.start_time, self.end_time, data=data, region=self.region,
                                                   magnitudes=self.magnitudes, name=self.name)
-            return self.expected_rates
+        return self.expected_rates
 
     def plot(self, plot_args = None, verbose=False, **kwargs):
         plot_args = plot_args or {}

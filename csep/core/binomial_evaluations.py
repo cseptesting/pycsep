@@ -102,7 +102,7 @@ def binary_joint_log_likelihood_ndarray(forecast, catalog):
     
 
 
-def _simulate_catalog(sim_cells, sampling_weights, sim_fore, random_numbers=None):
+def _simulate_catalog(sim_cells, sampling_weights, sim_fore, random_numbers=None, rng=numpy.random):
     # Modified this code to generate simulations in a way that every cell gets one earthquake
     # Generate uniformly distributed random numbers in [0,1), this
     if random_numbers is None:
@@ -110,7 +110,7 @@ def _simulate_catalog(sim_cells, sampling_weights, sim_fore, random_numbers=None
         sim_fore.fill(0)
         num_active_cells = 0
         while num_active_cells < sim_cells:
-            random_num = numpy.random.uniform(0,1)
+            random_num = rng.uniform(0,1)
             loc = numpy.searchsorted(sampling_weights, random_num, side='right')
             if sim_fore[loc] == 0:
                sim_fore[loc] = 1
@@ -143,8 +143,7 @@ def _binary_likelihood_test(forecast_data, observed_data, num_simulations=1000, 
     forecast_data = numpy.ma.masked_where(forecast_data <= 0.0, forecast_data) 
     
     # set seed for the likelihood test
-    if seed is not None:
-        numpy.random.seed(seed)
+    rng = numpy.random.RandomState(seed) if seed is not None else numpy.random
 
     # used to determine where simulated earthquake should be placed, by definition of cumsum these are sorted
     sampling_weights = numpy.cumsum(forecast_data.ravel()) / numpy.sum(forecast_data)
@@ -162,7 +161,7 @@ def _binary_likelihood_test(forecast_data, observed_data, num_simulations=1000, 
             num_cells_to_simulate = int(n_active_cells)
     
         if random_numbers is None:
-            sim_fore = _simulate_catalog(num_cells_to_simulate, sampling_weights, sim_fore)
+            sim_fore = _simulate_catalog(num_cells_to_simulate, sampling_weights, sim_fore, rng=rng)
         else:
             sim_fore = _simulate_catalog(num_cells_to_simulate, sampling_weights, sim_fore,
                                          random_numbers=random_numbers[idx,:])
@@ -315,7 +314,7 @@ def matrix_binary_t_test(target_event_rates1, target_event_rates2, n_obs, n_f1, 
     """
     # Some Pre Calculations -  Because they are being used repeatedly.
     N_p = n_obs  
-    N = len(np.unique(np.nonzero(catalog.spatial_magnitude_counts().ravel()))) # Number of active bins
+    N = len(numpy.unique(numpy.nonzero(catalog.spatial_magnitude_counts().ravel()))) # Number of active bins
     N1 = n_f1  
     N2 = n_f2  
     X1 = numpy.log(target_event_rates1)  # Log of every element of Forecast 1
@@ -373,8 +372,8 @@ def binary_paired_t_test(forecast, benchmark_forecast, observed_catalog, alpha=0
     target_event_rate_forecast1p, n_fore1 = forecast.target_event_rates(observed_catalog, scale=scale)
     target_event_rate_forecast2p, n_fore2 = benchmark_forecast.target_event_rates(observed_catalog, scale=scale)
     
-    target_event_rate_forecast1 = forecast.data.ravel()[np.unique(np.nonzero(observed_catalog.spatial_magnitude_counts().ravel()))]
-    target_event_rate_forecast2 = benchmark_forecast.data.ravel()[np.unique(np.nonzero(observed_catalog.spatial_magnitude_counts().
+    target_event_rate_forecast1 = forecast.data.ravel()[numpy.unique(numpy.nonzero(observed_catalog.spatial_magnitude_counts().ravel()))]
+    target_event_rate_forecast2 = benchmark_forecast.data.ravel()[numpy.unique(numpy.nonzero(observed_catalog.spatial_magnitude_counts().
     ravel()))]
 
     # call the primative version operating on ndarray
@@ -391,5 +390,5 @@ def binary_paired_t_test(forecast, benchmark_forecast, observed_catalog, alpha=0
     result.sim_name = (forecast.name, benchmark_forecast.name)
     result.obs_name = observed_catalog.name
     result.status = 'normal'
-    result.min_mw = np.min(forecast.magnitudes)
+    result.min_mw = numpy.min(forecast.magnitudes)
     return result
