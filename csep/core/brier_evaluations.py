@@ -32,7 +32,7 @@ def _brier_score_ndarray(forecast, observations):
     return brier
 
 
-def _simulate_catalog(sim_cells, sampling_weights, random_numbers=None):
+def _simulate_catalog(sim_cells, sampling_weights, random_numbers=None, rng=numpy.random):
     """
     Simulates a catalog by sampling from the sampling_weights array.
     Identical to binomial_evaluations._simulate_catalog
@@ -52,7 +52,7 @@ def _simulate_catalog(sim_cells, sampling_weights, random_numbers=None):
         sim_fore.fill(0)
         num_active_cells = 0
         while num_active_cells < sim_cells:
-            random_num = numpy.random.uniform(0,1)
+            random_num = rng.uniform(0,1)
             loc = numpy.searchsorted(sampling_weights, random_num,
                                      side='right')
             if sim_fore[loc] == 0:
@@ -91,8 +91,7 @@ def _brier_score_test(forecast_data, observed_data, num_simulations=1000,
     forecast_data = numpy.ma.masked_where(forecast_data <= 0.0, forecast_data)
 
     # set seed for the likelihood test
-    if seed is not None:
-        numpy.random.seed(seed)
+    rng = numpy.random.RandomState(seed) if seed is not None else numpy.random
 
     # used to determine where simulated earthquake should
     # be placed, by definition of cumsum these are sorted
@@ -108,7 +107,7 @@ def _brier_score_test(forecast_data, observed_data, num_simulations=1000,
     for idx in range(num_simulations):
         if random_numbers is None:
             sim_fore = _simulate_catalog(num_cells_to_simulate,
-                                         sampling_weights)
+                                         sampling_weights, rng=rng)
         else:
             sim_fore = _simulate_catalog(num_cells_to_simulate,
                                          sampling_weights,

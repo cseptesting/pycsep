@@ -580,10 +580,10 @@ def _w_test_ndarray(x, m=0):
 
 
 def _simulate_catalog(num_events, sampling_weights, sim_fore,
-                      random_numbers=None):
+                      random_numbers=None, rng=numpy.random):
     # generate uniformly distributed random numbers in [0,1), this
     if random_numbers is None:
-        random_numbers = numpy.random.rand(num_events)
+        random_numbers = rng.rand(num_events)
     else:
         # TODO: ensure that random numbers are all between 0 and 1.
         pass
@@ -619,8 +619,7 @@ def _poisson_likelihood_test(forecast_data, observed_data,
 	"""
 
     # set seed for the likelihood test
-    if seed is not None:
-        numpy.random.seed(seed)
+    rng = numpy.random.RandomState(seed) if seed is not None else numpy.random
 
     # used to determine where simulated earthquake should be placed, by definition of cumsum these are sorted
     sampling_weights = numpy.cumsum(forecast_data.ravel()) / numpy.sum(
@@ -656,11 +655,11 @@ def _poisson_likelihood_test(forecast_data, observed_data,
             num_events_to_simulate = int(n_obs)
         else:
             num_events_to_simulate = int(
-                numpy.random.poisson(expected_forecast_count))
+                rng.poisson(expected_forecast_count))
 
         if random_numbers is None:
             sim_fore = _simulate_catalog(num_events_to_simulate,
-                                         sampling_weights, sim_fore)
+                                         sampling_weights, sim_fore, rng=rng)
         else:
             sim_fore = _simulate_catalog(num_events_to_simulate,
                                          sampling_weights, sim_fore,

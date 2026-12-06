@@ -387,9 +387,7 @@ def resampled_magnitude_test(forecast: "CatalogForecast",
         observed statistic.
     """
 
-    # set seed
-    if seed:
-        numpy.random.seed(seed)
+    rng = numpy.random.RandomState(seed) if seed is not None else numpy.random
     """  """
     test_distribution = []
 
@@ -438,7 +436,7 @@ def resampled_magnitude_test(forecast: "CatalogForecast",
     t0 = time.time()
     for i, catalog in enumerate(forecast):
         # THIS IS NEW - sampled from the union forecast histogram
-        mag_values = numpy.random.choice(forecast.magnitudes + mag_half_bin, p=probs,
+        mag_values = rng.choice(forecast.magnitudes + mag_half_bin, p=probs,
                                          size=int(n_obs))
         extended_mag_max = max(forecast.magnitudes) + 10
         mag_counts, tmp = numpy.histogram(mag_values, bins=numpy.append(forecast.magnitudes,
@@ -519,9 +517,7 @@ def MLL_magnitude_test(forecast: "CatalogForecast",
         observed statistic.
     """
 
-    # set seed
-    if seed:
-        numpy.random.seed(seed)
+    rng = numpy.random.RandomState(seed) if seed is not None else numpy.random
 
     test_distribution = []
 
@@ -577,9 +573,9 @@ def MLL_magnitude_test(forecast: "CatalogForecast",
     for i, catalog in enumerate(forecast):
         # this is new - sampled from the union forecast histogram
         if full_calculation:
-            mag_values = numpy.random.choice(Lambda_u, size=int(n_obs))
+            mag_values = rng.choice(Lambda_u, size=int(n_obs))
         else:
-            mag_values = numpy.random.choice(forecast.magnitudes + mag_half_bin, p=probs,
+            mag_values = rng.choice(forecast.magnitudes + mag_half_bin, p=probs,
                                              size=int(n_obs))
         extended_mag_max = max(forecast.magnitudes) + 10
         Lambda_j_histogram, tmp = numpy.histogram(mag_values,
