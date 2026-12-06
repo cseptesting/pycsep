@@ -711,15 +711,16 @@ class CatalogForecast(LoggingMixin):
         # need to compute expected rates, else return.
         if self.expected_rates is None:
             t0 = time.time()
-            data = numpy.empty([])
+            data = numpy.zeros((self.region.num_nodes, len(self.magnitudes)))
             for i, cat in enumerate(self):
-                # compute spatial density from each data, force data region to use the forecast region
+                # bin each catalog on the forecast region, adding its events to the counts
                 cat.region = self.region
-                gridded_counts = cat.spatial_magnitude_counts()
-                if i == 0:
-                    data = numpy.array(gridded_counts)
-                else:
-                    data += numpy.array(gridded_counts)
+                if cat.event_count:
+                    spatial_idx = self.region.get_index_of(cat.get_longitudes(), cat.get_latitudes())
+                    mag_idx = bin1d_vec(cat.get_magnitudes(), self.magnitudes, right_continuous=True)
+                    if numpy.any(mag_idx == -1):
+                        raise ValueError("at least one magnitude value outside of the valid region.")
+                    numpy.add.at(data, (spatial_idx, mag_idx), 1)
                 # output status
                 if verbose:
                     tens_exp = numpy.floor(numpy.log10(i + 1))

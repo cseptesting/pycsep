@@ -778,10 +778,9 @@ class AbstractBaseCatalog(LoggingMixin):
             spatial_idx = self.region.get_index_of(self.get_longitudes(), self.get_latitudes())
             # also throwing the same error
             mag_idx = bin1d_vec(self.get_magnitudes(), mag_bins, tol=tol, right_continuous=True)
-            for idx in range(spatial_idx.shape[0]):
-                if mag_idx[idx] == -1:
-                    raise ValueError("at least one magnitude value outside of the valid region.")
-                event_counts[(spatial_idx[idx], mag_idx[idx])] += 1
+            if numpy.any(mag_idx == -1):
+                raise ValueError("at least one magnitude value outside of the valid region.")
+            numpy.add.at(event_counts, (spatial_idx, mag_idx), 1)
         return event_counts
 
     def length_in_seconds(self):
