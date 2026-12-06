@@ -77,3 +77,20 @@ class TestIsoToUtcDatetime(TestCase):
             self.assertEqual(iso_to_utc_datetime(s), expected, s)
         with self.assertRaises(ValueError):
             iso_to_utc_datetime('2023/02/02 13:02')
+
+
+class TestTimeOffsets(TestCase):
+
+    def test_offset_string_converted(self):
+        dt = strptime_to_utc_datetime('2020-01-01 12:00:00+02:00')
+        self.assertEqual(datetime.datetime(2020, 1, 1, 10, tzinfo=datetime.timezone.utc), dt)
+
+    def test_aware_datetime_epoch(self):
+        utc = datetime.datetime(2020, 1, 1, 10, tzinfo=datetime.timezone.utc)
+        plus2 = datetime.datetime(2020, 1, 1, 12, tzinfo=datetime.timezone(datetime.timedelta(hours=2)))
+        self.assertEqual(datetime_to_utc_epoch(utc), datetime_to_utc_epoch(plus2))
+
+    def test_create_utc_datetime(self):
+        from csep.utils.time_utils import create_utc_datetime
+        dt = create_utc_datetime(datetime.datetime(2020, 1, 1))
+        self.assertEqual(datetime.timezone.utc, dt.tzinfo)
