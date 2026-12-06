@@ -385,23 +385,27 @@ def zmap_ascii(fname, delimiter=None):
 
     # arrange file into list of tuples
     out = []
-    zmap_catalog_data = numpy.loadtxt(fname, delimiter=delimiter)
+    zmap_catalog_data = numpy.loadtxt(fname, delimiter=delimiter, ndmin=2)
+    col = {c.name: c.value for c in ColumnIndex}
     for event_id, line in enumerate(zmap_catalog_data):
+        second = float(line[col['Second']])
         dt = datetime.datetime(
-            line[ColumnIndex.DecimalYear],
-            line[ColumnIndex.Month],
-            line[ColumnIndex.Day],
-            line[ColumnIndex.Hour],
-            line[ColumnIndex.Minute],
-            line[ColumnIndex.Second]
+            int(line[col['DecimalYear']]),
+            int(line[col['Month']]),
+            int(line[col['Day']]),
+            int(line[col['Hour']]),
+            int(line[col['Minute']]),
+            int(second),
+            int(round((second - int(second)) * 1e6)),
+            tzinfo=datetime.timezone.utc
         )
         event_tuple = (
             event_id,
             datetime_to_utc_epoch(dt),
-            line[ColumnIndex.Latitude],
-            line[ColumnIndex.Longitude],
-            line[ColumnIndex.Depth],
-            line[ColumnIndex.Magnitude],
+            line[col['Latitude']],
+            line[col['Longitude']],
+            line[col['Depth']],
+            line[col['Magnitude']],
         )
         out.append(event_tuple)
     return out
@@ -446,7 +450,10 @@ def csep_ascii(fname, return_catalog_id=False):
         # csv treats everything as a string convert to correct types
         is_first_event = True
         events = []
+        catalog_id = None
         for i, line in enumerate(catalog_reader):
+            if not line or not ''.join(line).strip():
+                continue
             # skip header line on first read if included in file
             if is_first_event and is_header_line(line):
                 continue

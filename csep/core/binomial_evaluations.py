@@ -4,6 +4,7 @@ import scipy.spatial
 
 from csep.models import EvaluationResult
 from csep.core.exceptions import CSEPCatalogException
+from csep.core.poisson_evaluations import _bind_catalog_region
 
 
 def _nbd_number_test_ndarray(fore_cnt, obs_cnt, variance, epsilon=1e-6):
@@ -206,6 +207,7 @@ def binary_spatial_test(gridded_forecast, observed_catalog, num_simulations=1000
     """
 
     # grid catalog onto spatial grid
+    _bind_catalog_region(gridded_forecast, observed_catalog, magnitudes=False)
     gridded_catalog_data = observed_catalog.spatial_counts()
 
     # simply call likelihood test on catalog data and forecast
@@ -259,10 +261,7 @@ def binary_conditional_likelihood_test(gridded_forecast, observed_catalog, num_s
     """
         
     # grid catalog onto spatial grid
-    try:
-        _ = observed_catalog.region.magnitudes
-    except CSEPCatalogException:
-        observed_catalog.region = gridded_forecast.region
+    _bind_catalog_region(gridded_forecast, observed_catalog)
     gridded_catalog_data = observed_catalog.spatial_magnitude_counts()
 
     # simply call likelihood test on catalog data and forecast

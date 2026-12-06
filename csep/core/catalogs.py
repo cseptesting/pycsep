@@ -620,7 +620,7 @@ class AbstractBaseCatalog(LoggingMixin):
         t_crit_epoch = t_crit_millis + event_epoch
 
         # another short-circuit, again assumes that catalogs are sorted in time
-        if times[0] > t_crit_epoch:
+        if self.event_count == 0 or times[0] > t_crit_epoch:
             return self
 
         # this is used to index the array, starting with accepting all events
@@ -778,10 +778,9 @@ class AbstractBaseCatalog(LoggingMixin):
             spatial_idx = self.region.get_index_of(self.get_longitudes(), self.get_latitudes())
             # also throwing the same error
             mag_idx = bin1d_vec(self.get_magnitudes(), mag_bins, tol=tol, right_continuous=True)
-            for idx in range(spatial_idx.shape[0]):
-                if mag_idx[idx] == -1:
-                    raise ValueError("at least one magnitude value outside of the valid region.")
-                event_counts[(spatial_idx[idx], mag_idx[idx])] += 1
+            if numpy.any(mag_idx == -1):
+                raise ValueError("at least one magnitude value outside of the valid region.")
+            numpy.add.at(event_counts, (spatial_idx, mag_idx), 1)
         return event_counts
 
     def length_in_seconds(self):
@@ -1001,6 +1000,8 @@ class CSEPCatalog(AbstractBaseCatalog):
                 # all catalogs should start at zero
                 prev_id = None
                 for line in catalog_reader:
+                    if not line or not ''.join(line).strip():
+                        continue
                     # skip header line on first read if included in file
                     if prev_id is None:
                         if is_header_line(line):

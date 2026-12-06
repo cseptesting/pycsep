@@ -1,3 +1,23 @@
+# Unreleased (v0.8.2)
+
+## Change-log
+* Gridded forecasts no longer change the magnitudes of the region they are given by @pabloitu in https://github.com/cseptesting/pycsep/pull/297 (see #296)
+* Catalog forecast state and seeded tests by @pabloitu in https://github.com/cseptesting/pycsep/pull/298
+* `CatalogForecast.get_expected_rates()` returns the rates on every call, and `get_event_counts()` returns one count per catalog after several passes. `EvaluationResult.to_dict()` accepts a `None` or string test distribution.
+* Seeded tests draw from their own random state instead of reseeding numpy's global one, so they give the same results when run in threads. Sequential seeded results are unchanged. `seed=0` is no longer ignored by the catalog M-tests. Fixed the binary T-tests (missing numpy import).
+* Catalog region check, not-valid plots, catalog input, speed-ups and UTC offsets by @pabloitu in https://github.com/cseptesting/pycsep/pull/299
+* Gridded, binary and Brier tests raise when the catalog region differs from the forecast region, instead of binning the observations on other cells. A catalog without region gets the forecast one.
+* Consistency and distribution plots skip not-valid results (catalog tests in windows without events) instead of failing.
+* Catalog readers skip blank lines and load a header-only file as an empty catalog. NaN coordinates or magnitudes are binned as outside the region. `apply_mct` works on empty catalogs. `QuadtreeGrid2D.get_index_of` raises on points outside the grid instead of dropping them. Fixed the zmap reader.
+* `get_expected_rates()` is about 5 times faster, with the same rates.
+* Times with a UTC offset are converted to UTC instead of the offset being dropped.
+* `csep.core.binomial_evaluations` and `csep.core.brier_evaluations` are imported with `csep`.
+
+## Credits
+
+Pablo Iturrieta (@pabloitu)
+
+
 # v0.8.1 (03/12/2026)
 
 ## Change-log

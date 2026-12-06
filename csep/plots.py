@@ -1182,6 +1182,14 @@ def plot_test_distribution(
     # Remove any potential nans from arrays
     simulated = numpy.array(simulated)
     simulated = simulated[~numpy.isnan(simulated)]
+    if _is_not_valid(evaluation_result):
+        print(f"Evaluation {evaluation_result.name} of {evaluation_result.sim_name} is not valid"
+              f" (e.g. no observed events), nothing to plot")
+        ax.text(0.5, 0.5, "Not valid", ha="center", va="center", transform=ax.transAxes)
+        ax.set_title(plot_args["title"] or evaluation_result.name)
+        if show:
+            pyplot.show()
+        return ax
 
     # Plot forecast statistic histogram
     n, bin_edges, patches = ax.hist(
@@ -1627,6 +1635,9 @@ def plot_consistency_test(
     xlims = []
 
     for index, res in enumerate(results):
+        if _is_not_valid(res):
+            print(f"Evaluation not valid for forecast {res.sim_name}, index {index}. Skipping")
+            continue
         plow, phigh, mean, observed_statistic = _process_stat_distribution(
             res, percentile, normalize, one_sided_lower
         )
@@ -1663,10 +1674,8 @@ def plot_consistency_test(
             ax.barh(index, 99999, left=-10000, height=1, color=["red"], alpha=0.5)
 
     # Plot formatting
-    try:
+    if xlims:
         ax.set_xlim(*_get_axis_limits(xlims))
-    except ValueError:
-        raise ValueError("All EvaluationResults have infinite observed_statistics")
     ax.set_ylim([-0.5, len(results) - 0.5])
     ax.set_yticks(numpy.arange(len(results)))
     ax.set_yticklabels([res.sim_name for res in results], fontsize=plot_args["ylabel_fontsize"])
@@ -2719,6 +2728,20 @@ def _get_colormap(
     cmap = matplotlib.colors.ListedColormap(cmap_tup)
 
     return cmap, alpha
+
+
+def _is_not_valid(res: "EvaluationResult") -> bool:
+    """
+    Whether a result has no test distribution or observed statistic to plot, such as the
+    "not-valid" results of catalog tests in windows without observed events.
+    """
+    if res.status == "not-valid" or res.observed_statistic is None:
+        return True
+    if res.test_distribution is None or len(res.test_distribution) == 0:
+        return True
+    if isinstance(res.test_distribution[0], str):
+        return False
+    return bool(numpy.all(numpy.isnan(numpy.asarray(res.test_distribution, dtype=float))))
 
 
 def _process_stat_distribution(

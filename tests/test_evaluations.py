@@ -204,3 +204,33 @@ class TestSeeding(unittest.TestCase):
         with ThreadPoolExecutor(8) as pool:
             results = list(pool.map(run, range(16)))
         self.assertEqual(1, len(set(results)))
+
+
+class TestCatalogRegion(unittest.TestCase):
+
+    def setUp(self):
+        from csep.core import regions
+        from csep.core.forecasts import GriddedForecast
+        from csep.core.catalogs import CSEPCatalog
+        mags = regions.magnitude_bins(4.95, 5.95, 0.1)
+        self.region = regions.italy_csep_region(magnitudes=mags)
+        self.forecast = GriddedForecast(
+            data=numpy.ones((self.region.num_nodes, len(mags))) * 1e-3,
+            region=self.region, magnitudes=mags)
+        lon, lat = self.region.midpoints()[100]
+        self.catalog = CSEPCatalog(data=[(0, 0, lat, lon, 10.0, 5.0)])
+
+    def test_catalog_without_region(self):
+        result = poisson.spatial_test(self.forecast, self.catalog, seed=1)
+        self.assertIs(self.catalog.region, self.forecast.region)
+        self.assertTrue(numpy.isfinite(result.observed_statistic))
+
+    def test_catalog_with_other_region(self):
+        from csep.core import regions
+        from csep.core.exceptions import CSEPCatalogException
+        self.catalog.region = regions.california_relm_region(
+            magnitudes=self.forecast.magnitudes)
+        for test in [poisson.spatial_test, poisson.likelihood_test,
+                     poisson.conditional_likelihood_test, binary.binary_spatial_test]:
+            with self.assertRaises(CSEPCatalogException):
+                test(self.forecast, self.catalog, seed=1)

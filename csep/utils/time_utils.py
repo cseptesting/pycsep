@@ -45,16 +45,16 @@ def datetime_to_utc_epoch(dt):
 
 
     Args:
-        dt (datetime.datetime): python datetime object, should be naive.
+        dt (datetime.datetime): python datetime object. Naive datetimes are taken as UTC, aware
+            ones are converted to UTC.
     """
     if dt is None:
         return dt
 
     if dt.tzinfo is None:
         dt=dt.replace(tzinfo=datetime.timezone.utc)
-
-    if str(dt.tzinfo) != 'UTC':
-        raise ValueError(f"Timezone info must be UTC. tzinfo={dt.tzinfo}")
+    else:
+        dt = dt.astimezone(datetime.timezone.utc)
 
     epoch = datetime.datetime(1970, 1, 1, 0, 0, 0, 0).replace(tzinfo=datetime.timezone.utc)
     epoch_time_seconds = (dt - epoch).total_seconds()
@@ -106,8 +106,10 @@ def strptime_to_utc_datetime(time_string, format="%Y-%m-%d %H:%M:%S.%f"):
     # if default format is provided, try and handle some annoying cases with fractional seconds and time-zone info
     if format == "%Y-%m-%d %H:%M:%S.%f":
         format = parse_string_format(time_string)
-    dt = datetime.datetime.strptime(time_string, format).replace(tzinfo=datetime.timezone.utc)
-    return dt
+    dt = datetime.datetime.strptime(time_string, format)
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=datetime.timezone.utc)
+    return dt.astimezone(datetime.timezone.utc)
 
 def iso_to_utc_datetime(time_string):
     """
@@ -143,10 +145,10 @@ def utc_now_epoch():
     """ Returns current epoch time """
     return datetime_to_utc_epoch(datetime.datetime.utcnow().replace(tzinfo=datetime.timezone.utc))
 
-def create_utc_datetime(datetime):
+def create_utc_datetime(dt):
     """Creates TZAware UTC datetime object from unaware object."""
-    assert datetime.tzinfo is None
-    return datetime.replace(tzinfo=datetime.timezone.utc)
+    assert dt.tzinfo is None
+    return dt.replace(tzinfo=datetime.timezone.utc)
 
 def parse_string_format(time_string):
     """ Fixes some difficulties with different time formats """

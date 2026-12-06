@@ -555,8 +555,10 @@ def MLL_magnitude_test(forecast: "CatalogForecast",
 
     for j, cat in enumerate(forecast):
         if full_calculation:
-            Lambda_u = numpy.append(Lambda_u, cat.get_magnitudes())
+            Lambda_u.append(cat.get_magnitudes())
         Lambda_u_histogram += cat.magnitude_counts()
+    if full_calculation:
+        Lambda_u = numpy.concatenate([numpy.array([], dtype=float)] + Lambda_u)
 
     # # calculate histograms of observations and observed number of events
     Omega_histogram = observed_catalog.magnitude_counts()

@@ -1065,16 +1065,15 @@ class QuadtreeGrid2D:
         """
         # If its array or many coords
         if isinstance(lons, (list, numpy.ndarray)):
-            idx = []
-            for i in range(len(lons)):
-                idx = numpy.append(idx, self._find_location(lons[i], lats[i]))
-            idx = idx.astype(int)
-            return idx
-        # It its just one Lon/Lon
-        if isinstance(lons, (int, float)):
+            idx = numpy.array([self._find_location(lon, lat) for lon, lat in zip(lons, lats)],
+                              dtype=int)
+        elif isinstance(lons, (int, float)):
             idx = self._find_location(lons, lats)
-            return idx
-        return None
+        else:
+            return None
+        if numpy.any(numpy.asarray(idx) < 0):
+            raise ValueError("at least one lon and lat pair contain values that are outside of the valid region.")
+        return idx
 
     def _find_location(self, lon, lat):
         """ Takes in single Lon and Lat and finds its Polygon Index.
@@ -1084,10 +1083,8 @@ class QuadtreeGrid2D:
         """
         loc = numpy.logical_and(numpy.logical_and(lon >= self.bounds[:, 0], lat >= self.bounds[:, 1]),
                                     numpy.logical_and(lon < self.bounds[:, 2], lat < self.bounds[:, 3]))
-        if len(numpy.where(loc == True)[0]) > 0:
-            return numpy.where(loc == True)[0][0]
-        else:
-            return numpy.where(loc == True)[0]
+        found = numpy.flatnonzero(loc)
+        return found[0] if found.size > 0 else -1
 
     def get_location_of(self, indices):
         """ Returns the polygon associated with the index idx.
