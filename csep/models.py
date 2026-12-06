@@ -80,10 +80,12 @@ class EvaluationResult:
         self.named_type = self.__class__.__name__
 
     def to_dict(self):
-        try:
-            td_list = self.test_distribution.tolist()
-        except AttributeError:
-            td_list = list(self.test_distribution)
+        td_list = self.test_distribution
+        if td_list is not None and not isinstance(td_list, str):
+            try:
+                td_list = td_list.tolist()
+            except AttributeError:
+                td_list = list(td_list)
         adict = {
             'name': self.name,
             'sim_name': self.sim_name,
