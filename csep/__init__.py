@@ -6,6 +6,8 @@ from csep.core import forecasts
 from csep.core import catalogs
 from csep.core import poisson_evaluations
 from csep.core import catalog_evaluations
+from csep.core import binomial_evaluations
+from csep.core import brier_evaluations
 from csep.core import regions
 from csep.core.repositories import (
     load_json,
