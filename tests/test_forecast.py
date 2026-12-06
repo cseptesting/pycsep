@@ -2,6 +2,8 @@ import os
 import unittest
 import numpy
 from csep import load_catalog_forecast
+from csep.core import regions
+from csep.core.forecasts import GriddedForecast
 
 
 def get_test_catalog_root():
@@ -72,6 +74,21 @@ class TestCatalogForecastCreation(unittest.TestCase):
         ec1 = [cat.event_count for cat in test_fore]
         ec2 = [cat.event_count for cat in test_fore]
         numpy.testing.assert_array_equal(ec1, ec2)
+
+
+class TestGriddedForecastCreation(unittest.TestCase):
+
+    def test_region_not_modified(self):
+        region = regions.california_relm_region()
+        m1 = regions.magnitude_bins(4.95, 8.95, 0.1)
+        m2 = regions.magnitude_bins(5.95, 8.95, 0.1)
+        f1 = GriddedForecast(data=numpy.ones((region.num_nodes, len(m1))), region=region,
+                             magnitudes=m1)
+        GriddedForecast(data=numpy.ones((region.num_nodes, len(m2))), region=f1.region,
+                        magnitudes=m2)
+        numpy.testing.assert_array_equal(f1.magnitudes, m1)
+        self.assertIsNone(getattr(region, 'magnitudes', None))
+
 
 if __name__ == '__main__':
     unittest.main()
