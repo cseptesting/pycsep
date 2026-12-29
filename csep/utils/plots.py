@@ -1976,6 +1976,19 @@ def plot_comparison_test(results_t, results_w=None, axes=None, plot_args=None):
     return ax
 
 
+def _nbd_interval(result, percentile, variance):
+    """Use a saved N-test's variance unless explicitly overridden."""
+    mean = result.test_distribution[1]
+    if variance is None and len(result.test_distribution) > 2:
+        variance = result.test_distribution[2]
+    if variance is None:
+        raise ValueError("A variance is required for NBD results without a stored variance.")
+    if not numpy.isfinite(variance) or variance <= mean:
+        raise ValueError("NBD variance must be finite and greater than the mean.")
+    return scipy.stats.nbinom.interval(
+        percentile / 100., mean ** 2 / (variance - mean), mean / variance)
+
+
 def plot_consistency_test(eval_results, normalize=False, axes=None,
                           one_sided_lower=False, variance=None, plot_args=None,
                           show=False):
@@ -1989,6 +2002,7 @@ def plot_consistency_test(eval_results, normalize=False, axes=None,
         normalize (bool): select this if the forecast likelihood should be normalized by the observed likelihood. useful
                           for plotting simulation based simulation tests.
         one_sided_lower (bool): select this if the plot should be for a one sided test
+        variance (float): optional override for the variance stored in each NBD result
         plot_args(dict): optional argument containing a dictionary of plotting arguments, with keys as strings and items as described below
 
     Optional plotting arguments:
@@ -2057,15 +2071,9 @@ def plot_consistency_test(eval_results, normalize=False, axes=None,
             observed_statistic = res.observed_statistic
 
         elif res.test_distribution[0] == 'negative_binomial':
-            var = variance
             observed_statistic = res.observed_statistic
             mean = res.test_distribution[1]
-            upsilon = 1.0 - ((var - mean) / var)
-            tau = (mean ** 2 / (var - mean))
-            plow = scipy.stats.nbinom.ppf((1 - percentile / 100.) / 2., tau,
-                                           upsilon)
-            phigh = scipy.stats.nbinom.ppf(1 - (1 - percentile / 100.) / 2.,
-                                          tau, upsilon)
+            plow, phigh = _nbd_interval(res, percentile, variance)
 
         # empirical distributions
         else:
@@ -2148,16 +2156,15 @@ def plot_pvalues_and_intervals(test_results, ax, var=None):
         test_results (list): list of EvaluationResults for N-test. All tests should use the same distribution
                              (ie Poisson or NBD).
         ax (matplotlib.axes.Axes.axis): axes to use for plot. create using matplotlib
-        var (float): variance of the NBD distribution. Must be used for NBD plots.
+        var (float): optional override for the variance stored in each NBD result.
 
     Returns:
         ax (matplotlib.axes.Axes.axis): axes handle containing this plot
 
     Raises:
-        ValueError: throws error if NBD tests are supplied without a variance
+        ValueError: if the NBD variance is missing or invalid.
     """
 
-    variance = var
     percentile = 97.5
     p_values = []
 
@@ -2186,25 +2193,12 @@ def plot_pvalues_and_intervals(test_results, ax, var=None):
         ax.legend(handles=legend_elements, loc=4, fontsize=13, edgecolor='k')
         # Act on Negative binomial tests
         if test_results[0].name == 'NBD N-Test':
-            if var is None:
-                raise ValueError(
-                    "var must not be None if N-tests use the NBD distribution.")
-
-            for i in range(len(test_results)):
-                mean = test_results[i].test_distribution[1]
-                upsilon = 1.0 - ((variance - mean) / variance)
-                tau = (mean ** 2 / (variance - mean))
-                phigh97 = scipy.stats.nbinom.ppf(
-                    (1 - percentile / 100.) / 2., tau, upsilon
-                )
-                plow97 = scipy.stats.nbinom.ppf(
-                    1 - (1 - percentile / 100.) / 2., tau, upsilon
-                )
-                low97 = test_results[i].observed_statistic - plow97
-                high97 = phigh97 - test_results[i].observed_statistic
-                ax.errorbar(test_results[i].observed_statistic,
-                            (len(test_results) - 1) - i,
-                            xerr=numpy.array([[low97, high97]]).T, capsize=4,
+            for i, result in enumerate(test_results):
+                low, high = _nbd_interval(result, percentile, var)
+                # Observations can lie outside the model interval. Draw the
+                # interval independently so error bar lengths stay positive.
+                ax.errorbar((low + high) / 2, len(test_results) - 1 - i,
+                            xerr=(high - low) / 2, fmt='none', capsize=4,
                             color='slategray', alpha=1.0, zorder=0)
                 p_values.append(test_results[i].quantile[
                                     1] * 2.0)  # Calculated p-values according to Meletti et al., (2021)
