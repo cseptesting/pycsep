@@ -1445,6 +1445,11 @@ def plot_comparison_test(
         result_t = result[0]
         result_w = result[1] if results_w else None
 
+        if result_t.status == "not-valid":
+            ax.text(index, 0.5, "N/A", ha="center", va="center",
+                    transform=ax.get_xaxis_transform())
+            continue
+
         # Get confidence bounds
         ylow = result_t.observed_statistic - result_t.test_distribution[0]
         yhigh = result_t.test_distribution[1] - result_t.observed_statistic

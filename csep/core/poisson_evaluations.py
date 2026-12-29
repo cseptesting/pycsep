@@ -45,6 +45,12 @@ def paired_t_test(forecast, benchmark_forecast, observed_catalog,
     This score is positively oriented, meaning that positive values of the information gain indicate that the
     forecast is performing better than the benchmark forecast.
 
+    The status is 'not-valid' when the t-statistic cannot be estimated.
+    For one event or constant log-rate differences, the information gain
+    is still reported, but the t-statistic and confidence limits are NaN.
+    Empty samples and nonpositive or nonfinite target rates also give NaN
+    information gain. No event pairs are dropped.
+
     Args:
         forecast (csep.core.forecasts.GriddedForecast): nd-array storing gridded rates, axis=-1 should be the magnitude column
         benchmark_forecast (csep.core.forecasts.GriddedForecast): nd-array storing gridded rates, axis=-1 should be the magnitude column
@@ -77,7 +83,7 @@ def paired_t_test(forecast, benchmark_forecast, observed_catalog,
     result.quantile = (out['t_statistic'], out['t_critical'], alpha)
     result.sim_name = (forecast.name, benchmark_forecast.name)
     result.obs_name = observed_catalog.name
-    result.status = 'normal'
+    result.status = 'normal' if numpy.isfinite(out['t_statistic']) else 'not-valid'
     result.min_mw = numpy.min(forecast.magnitudes)
     return result
 
@@ -499,40 +505,48 @@ def _t_test_ndarray(target_event_rates1, target_event_rates2, n_obs, n_f1,
         out (dict): relevant statistics from the t-test
 
     """
-    # Some Pre Calculations -  Because they are being used repeatedly.
-    N = n_obs  # Total number of observed earthquakes
-    N1 = n_f1  # Total number of forecasted earthquakes by Model 1
-    N2 = n_f2  # Total number of forecasted earthquakes by Model 2
-    X1 = numpy.log(target_event_rates1)  # Log of every element of Forecast 1
-    X2 = numpy.log(target_event_rates2)  # Log of every element of Forecast 2
+    out = dict.fromkeys(('t_statistic', 't_critical', 'information_gain',
+                         'ig_lower', 'ig_upper'), numpy.nan)
+    if n_obs <= 0 or not numpy.isfinite([n_obs, n_f1, n_f2]).all():
+        return out
 
-    # Information Gain, using Equation (17)  of Rhoades et al. 2011
-    information_gain = (numpy.sum(X1 - X2) - (N1 - N2)) / N
+    rates1 = numpy.asarray(target_event_rates1, dtype=float)
+    rates2 = numpy.asarray(target_event_rates2, dtype=float)
+    for rates in (rates1, rates2):
+        # Dropping invalid rates would change the sample of paired events.
+        if not rates.size or not numpy.isfinite(rates).all() or (rates <= 0).any():
+            return out
+    if rates1.shape != rates2.shape:
+        raise ValueError("Target event rates must have the same shape.")
 
-    # Compute variance of (X1-X2) using Equation (18)  of Rhoades et al. 2011
-    first_term = (numpy.sum(numpy.power((X1 - X2), 2))) / (N - 1)
-    second_term = numpy.power(numpy.sum(X1 - X2), 2) / (numpy.power(N, 2) - N)
-    forecast_variance = first_term - second_term
+    log1, log2 = numpy.log(rates1), numpy.log(rates2)
+    differences = log1 - log2
+    total = differences.sum()
+    # Equation (17) is defined even for a single observation.
+    gain = (total - (n_f1 - n_f2)) / n_obs
+    out['information_gain'] = gain
+    if n_obs == 1:
+        return out
 
-    forecast_std = numpy.sqrt(forecast_variance)
-    t_statistic = information_gain / (forecast_std / numpy.sqrt(N))
+    out['t_critical'] = scipy.stats.t.ppf(1 - alpha / 2, n_obs - 1)
+    # Evaluate (18) using centered differences to avoid cancellation.
+    if differences.size == n_obs:
+        # Proportional rates may differ by roundoff after taking logs.
+        scale = numpy.max(numpy.abs(log1) + numpy.abs(log2))
+        if numpy.ptp(differences) <= 2 * numpy.finfo(float).eps * scale:
+            return out
+        variance = numpy.var(differences, ddof=1)
+    else:
+        # Preserve the original normalization for callers passing grid arrays.
+        variance = (numpy.sum(differences ** 2) - total ** 2 / n_obs) / (n_obs - 1)
+    if variance <= 0:
+        return out
 
-    # Obtaining the Critical Value of T from T distribution.
-    df = N - 1
-    t_critical = scipy.stats.t.ppf(1 - (alpha / 2),
-                                   df)  # Assuming 2-Tail Distribution  for 2 tail, divide 0.05/2.
-
-    # Computing Information Gain Interval.
-    ig_lower = information_gain - (t_critical * forecast_std / numpy.sqrt(N))
-    ig_upper = information_gain + (t_critical * forecast_std / numpy.sqrt(N))
-
-    # If T value greater than T critical, Then both Lower and Upper Confidence Interval limits will be greater than Zero.
-    # If above Happens, Then It means that Forecasting Model 1 is better than Forecasting Model 2.
-    return {'t_statistic': t_statistic,
-            't_critical': t_critical,
-            'information_gain': information_gain,
-            'ig_lower': ig_lower,
-            'ig_upper': ig_upper}
+    standard_error = numpy.sqrt(variance / n_obs)
+    half_width = out['t_critical'] * standard_error
+    out.update(t_statistic=gain / standard_error,
+               ig_lower=gain - half_width, ig_upper=gain + half_width)
+    return out
 
 
 def _w_test_ndarray(x, m=0):
