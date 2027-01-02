@@ -146,8 +146,10 @@ def _binary_likelihood_test(forecast_data, observed_data, num_simulations=1000, 
     # set seed for the likelihood test
     rng = numpy.random.RandomState(seed) if seed is not None else numpy.random
 
-    # used to determine where simulated earthquake should be placed, by definition of cumsum these are sorted
-    sampling_weights = numpy.cumsum(forecast_data.ravel()) / numpy.sum(forecast_data)
+    # used to determine where simulated earthquake should be placed, by definition of cumsum these are sorted.
+    # masked cells are filled with zeros, as dividing a masked array leaves them unnormalized and breaks the sorting
+    rates = forecast_data.filled(0.0)
+    sampling_weights = numpy.cumsum(rates.ravel()) / numpy.sum(rates)
 
     # data structures to store results
     sim_fore = numpy.zeros(sampling_weights.shape)

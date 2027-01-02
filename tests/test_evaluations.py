@@ -116,6 +116,18 @@ class TestBinomialLikelihood(unittest.TestCase):
         numpy.testing.assert_allclose(qs, 1)
         numpy.testing.assert_allclose(simulated_ll[0], -7.921741654647629)
 
+    def test_binomial_likelihood_zero_rate_cells(self):
+        # cells with zero rate are never sampled, so they do not change the simulations
+        forecast = numpy.array([[3., 1.], [2., 4.]])
+        observed = numpy.array([[0, 1], [1, 0]])
+        forecast_zeros = numpy.array([[3., 0., 1.], [0., 2., 4.], [0., 0., 0.]])
+        observed_zeros = numpy.array([[0, 0, 1], [0, 1, 0], [0, 0, 0]])
+        expected = binary._binary_likelihood_test(forecast, observed, num_simulations=50, seed=0)
+        result = binary._binary_likelihood_test(forecast_zeros, observed_zeros, num_simulations=50, seed=0)
+        numpy.testing.assert_allclose(result[0], expected[0])
+        numpy.testing.assert_allclose(result[1], expected[1])
+        numpy.testing.assert_allclose(result[2], expected[2])
+
 
 class TestPoissonBrier(unittest.TestCase):
 
@@ -172,6 +184,21 @@ class TestPoissonBrier(unittest.TestCase):
             (-2 * (probs - self.observed_data.ravel().astype(bool))**2).sum() /
             len(probs))
         numpy.testing.assert_allclose(obs_brier, obs_brier_analytic)
+
+    def test_brier_test_zero_rate_cells(self):
+        # cells with zero rate are never sampled, and only change the number of cells
+        forecast = numpy.array([[3., 1.], [2., 4.]])
+        observed = numpy.array([[0, 1], [1, 0]])
+        forecast_zeros = numpy.array([[3., 0., 1.], [0., 2., 4.], [0., 0., 0.]])
+        observed_zeros = numpy.array([[0, 0, 1], [0, 1, 0], [0, 0, 0]])
+        qs, obs_brier, sim_brier = brier._brier_score_test(
+            forecast, observed, num_simulations=50, seed=0)
+        qs_zeros, obs_brier_zeros, sim_brier_zeros = brier._brier_score_test(
+            forecast_zeros, observed_zeros, num_simulations=50, seed=0)
+        ratio = forecast.size / forecast_zeros.size
+        numpy.testing.assert_allclose(qs_zeros, qs)
+        numpy.testing.assert_allclose(obs_brier_zeros, obs_brier * ratio)
+        numpy.testing.assert_allclose(sim_brier_zeros, numpy.array(sim_brier) * ratio)
 
 
 if __name__ == '__main__':
